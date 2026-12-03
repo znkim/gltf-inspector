@@ -37,6 +37,9 @@ export function Viewport() {
   const renderMode = useViewerStore((state) => state.renderMode);
   const lightingMode = useViewerStore((state) => state.lightingMode);
   const environmentMode = useViewerStore((state) => state.environmentMode);
+  const environmentExposure = useViewerStore((state) => state.environmentExposure);
+  const environmentRotation = useViewerStore((state) => state.environmentRotation);
+  const backgroundBlur = useViewerStore((state) => state.backgroundBlur);
   const backgroundColor = useViewerStore((state) => state.backgroundColor);
   const setBackgroundColor = useViewerStore((state) => state.setBackgroundColor);
   const cameraMode = useViewerStore((state) => state.cameraMode);
@@ -222,6 +225,18 @@ export function Viewport() {
   useEffect(() => {
     getActiveController()?.setEnvironmentMode(environmentMode);
   }, [environmentMode]);
+
+  useEffect(() => {
+    getActiveController()?.setEnvironmentExposure(environmentExposure);
+  }, [environmentExposure]);
+
+  useEffect(() => {
+    getActiveController()?.setEnvironmentRotation(environmentRotation);
+  }, [environmentRotation]);
+
+  useEffect(() => {
+    getActiveController()?.setBackgroundBlur(backgroundBlur);
+  }, [backgroundBlur]);
 
   useEffect(() => {
     getActiveController()?.cameraController.setAutoOrbit(autoOrbit);

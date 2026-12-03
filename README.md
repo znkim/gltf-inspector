@@ -23,6 +23,7 @@ Browser-based glTF/GLB inspector for scene hierarchy, materials, textures, geome
 - Inspect scene hierarchy, selection stats, bounding boxes, materials, textures, UV maps, and raw JSON.
 - Switch debug views including PBR, Unlit, Face Orientation, Normal Texture, UV Color, Wireframe, Depth, Material ID, and Node ID.
 - Preview texture resources, material texture bindings, and validation results.
+- Light scenes with procedural, room, and bundled HDRI environments (exposure, rotation, background blur), including transmissive glass materials.
 
 Dropped files are read locally through the File API and are not uploaded to a server.
 

@@ -164,7 +164,9 @@ export type RenderMode =
 
 export type LightingMode = 'studio' | 'neutral' | 'bright' | 'camera-flash' | 'spotlight' | 'three-point' | 'flat' | 'none';
 
-export type EnvironmentMode = 'none' | 'studio' | 'day' | 'sunset' | 'night';
+export type HdriEnvironmentMode = 'hdri-studio' | 'hdri-interior' | 'hdri-city' | 'hdri-sky' | 'hdri-sunset' | 'hdri-night';
+
+export type EnvironmentMode = 'none' | 'studio' | 'day' | 'sunset' | 'night' | 'room' | HdriEnvironmentMode;
 
 export type RenderStateOverrideMode = 'default' | 'enabled' | 'disabled';
 

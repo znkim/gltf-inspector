@@ -17,6 +17,9 @@ interface ViewerState {
   renderMode: RenderMode;
   lightingMode: LightingMode;
   environmentMode: EnvironmentMode;
+  environmentExposure: number;
+  environmentRotation: number;
+  backgroundBlur: number;
   backgroundColor: string;
   cameraMode: 'perspective' | 'orthographic';
   upAxis: 'Y' | 'Z';
@@ -29,6 +32,9 @@ interface ViewerState {
   setRenderMode: (mode: RenderMode) => void;
   setLightingMode: (mode: LightingMode) => void;
   setEnvironmentMode: (mode: EnvironmentMode) => void;
+  setEnvironmentExposure: (exposure: number) => void;
+  setEnvironmentRotation: (degrees: number) => void;
+  setBackgroundBlur: (blur: number) => void;
   setBackgroundColor: (color: string) => void;
   setCameraMode: (mode: 'perspective' | 'orthographic') => void;
   setUpAxis: (axis: 'Y' | 'Z') => void;
@@ -45,6 +51,9 @@ const DEFAULT_VIEWER_SETTINGS = {
   renderMode: 'pbr',
   lightingMode: 'studio',
   environmentMode: 'studio',
+  environmentExposure: 1,
+  environmentRotation: 0,
+  backgroundBlur: 0,
   backgroundColor: '#1e2125',
   cameraMode: 'perspective',
   upAxis: 'Y',
@@ -60,6 +69,9 @@ const DEFAULT_VIEWER_SETTINGS = {
   | 'renderMode'
   | 'lightingMode'
   | 'environmentMode'
+  | 'environmentExposure'
+  | 'environmentRotation'
+  | 'backgroundBlur'
   | 'backgroundColor'
   | 'cameraMode'
   | 'upAxis'
@@ -78,6 +90,9 @@ export const useViewerStore = create<ViewerState>()(
       setRenderMode: (renderMode) => set({ renderMode }),
       setLightingMode: (lightingMode) => set({ lightingMode }),
       setEnvironmentMode: (environmentMode) => set({ environmentMode }),
+      setEnvironmentExposure: (environmentExposure) => set({ environmentExposure }),
+      setEnvironmentRotation: (environmentRotation) => set({ environmentRotation }),
+      setBackgroundBlur: (backgroundBlur) => set({ backgroundBlur }),
       setBackgroundColor: (backgroundColor) => set({ backgroundColor }),
       setCameraMode: (cameraMode) => set({ cameraMode }),
       setUpAxis: (upAxis) => set({ upAxis }),
@@ -107,6 +122,9 @@ export const useViewerStore = create<ViewerState>()(
         renderMode: state.renderMode,
         lightingMode: state.lightingMode,
         environmentMode: state.environmentMode,
+        environmentExposure: state.environmentExposure,
+        environmentRotation: state.environmentRotation,
+        backgroundBlur: state.backgroundBlur,
         backgroundColor: state.backgroundColor,
         cameraMode: state.cameraMode,
         upAxis: state.upAxis,

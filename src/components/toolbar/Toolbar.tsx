@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AssetBundle } from '../../loaders/AssetBundle';
 import { loadGltfAsset } from '../../loaders/GltfAssetLoader';
 import { useAssetStore } from '../../state/assetStore';
@@ -7,8 +7,10 @@ import { useSelectionStore } from '../../state/selectionStore';
 import { useSettingsStore } from '../../state/settingsStore';
 import { useViewerStore } from '../../state/viewerStore';
 import { getActiveController, getActiveRenderer } from '../layout/viewportController';
-import type { EnvironmentMode, LightingMode, RenderMode, RenderStateOverrideMode } from '../../types/gltf';
+import type { LightingMode, RenderMode, RenderStateOverrideMode } from '../../types/gltf';
 import { downloadInspectionReport } from '../../inspection/ReportExporter';
+import { EnvironmentPicker } from './EnvironmentPicker';
+import { usePopoverDismiss } from './usePopoverDismiss';
 
 const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 
@@ -38,8 +40,6 @@ export function Toolbar() {
   const resetPanelLayout = useNavigationStore((state) => state.resetPanelLayout);
   const lightingMode = useViewerStore((state) => state.lightingMode);
   const setLightingMode = useViewerStore((state) => state.setLightingMode);
-  const environmentMode = useViewerStore((state) => state.environmentMode);
-  const setEnvironmentMode = useViewerStore((state) => state.setEnvironmentMode);
   const cameraMode = useViewerStore((state) => state.cameraMode);
   const setCameraMode = useViewerStore((state) => state.setCameraMode);
   const upAxis = useViewerStore((state) => state.upAxis);
@@ -58,27 +58,8 @@ export function Toolbar() {
     setSettingsOpen(false);
   };
 
-  useEffect(() => {
-    if (!settingsOpen) {
-      return undefined;
-    }
-    const onPointerDown = (event: PointerEvent) => {
-      if (!settingsRef.current?.contains(event.target as Node)) {
-        setSettingsOpen(false);
-      }
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSettingsOpen(false);
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [settingsOpen]);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
+  usePopoverDismiss(settingsRef, settingsOpen, closeSettings);
 
   const openFiles = async (files: FileList | null) => {
     if (loading || !files || files.length === 0) {
@@ -102,22 +83,26 @@ export function Toolbar() {
 
   return (
     <div className="toolbar">
-      <div className="toolbar-title"><img src={logoUrl} alt="" className="toolbar-logo" /> glTF Inspector</div>
-      <button className="toolbar-button" disabled={loading} onClick={() => inputRef.current?.click()}><ToolbarIcon name="open" /> Open</button>
+      <div className="toolbar-title"><img src={logoUrl} alt="" className="toolbar-logo" /> glTF <span>Inspector</span></div>
+      <button className="toolbar-button primary" disabled={loading} onClick={() => inputRef.current?.click()} title="Open"><ToolbarIcon name="open" /> <span className="toolbar-button-label">Open</span></button>
       <input ref={inputRef} hidden type="file" multiple accept=".glb,.gltf,.b3dm,.i3dm,.cmpt,.bin,.png,.jpg,.jpeg,.webp,.ktx2,.zip" onChange={(event) => void openFiles(event.currentTarget.files)} />
       <button
         className="toolbar-button"
+        title="Close"
         disabled={!asset || loading}
         onClick={() => {
           clearAsset();
           setSelectedNodeIndex(null);
         }}
       >
-        <ToolbarIcon name="close" /> Close
+        <ToolbarIcon name="close" /> <span className="toolbar-button-label">Close</span>
       </button>
-      <button className="toolbar-button" disabled={!asset || loading} onClick={() => getActiveController()?.focusScene()}><ToolbarIcon name="frame" /> Frame Scene</button>
+      <span className="toolbar-separator" />
+      <button className="toolbar-button" disabled={!asset || loading} onClick={() => getActiveController()?.focusScene()} title="Frame Scene"><ToolbarIcon name="frame" /> <span className="toolbar-button-label">Frame</span></button>
       <button
-        className="toolbar-button"
+        className="toolbar-icon-toggle"
+        title="Frame Selected"
+        aria-label="Frame Selected"
         disabled={loading || !asset || (!selectedScene && selectedNodeIndex === null)}
         onClick={() => {
           if (!asset || (!selectedScene && selectedNodeIndex === null)) {
@@ -136,7 +121,7 @@ export function Toolbar() {
           getActiveController()?.focusSelected(object);
         }}
       >
-        <ToolbarIcon name="target" /> Frame Selected
+        <ToolbarIcon name="target" />
       </button>
       <button
         className="toolbar-icon-toggle"
@@ -154,8 +139,25 @@ export function Toolbar() {
       >
         <ToolbarIcon name={upAxis === 'Y' ? 'y-up' : 'z-up'} />
       </button>
-      <label className="toolbar-field">
-        <span>Render</span>
+      <button
+        className={displayRecenter ? 'toolbar-icon-toggle active' : 'toolbar-icon-toggle'}
+        onClick={() => setDisplayRecenter(!displayRecenter)}
+        title="Display Recenter"
+        aria-label="Display Recenter"
+      >
+        <ToolbarIcon name="center" />
+      </button>
+      <button
+        className={autoOrbit ? 'toolbar-icon-toggle active' : 'toolbar-icon-toggle'}
+        onClick={() => setAutoOrbit(!autoOrbit)}
+        title="Auto Orbit"
+        aria-label="Auto Orbit"
+      >
+        <ToolbarIcon name="orbit" />
+      </button>
+      <span className="toolbar-separator" />
+      <label className="toolbar-combo">
+        <span className="toolbar-combo-label">Render</span>
         <select className="toolbar-select" value={renderMode} onChange={(event) => setRenderMode(event.currentTarget.value as RenderMode)} title="Render Mode" aria-label="Render Mode">
           <optgroup label="Shading">
             <option value="pbr">PBR</option>
@@ -187,10 +189,10 @@ export function Toolbar() {
           </optgroup>
         </select>
       </label>
-      <label className="toolbar-field">
-        <span>Light</span>
+      <label className="toolbar-combo">
+        <span className="toolbar-combo-label">Light</span>
         <select
-          className="toolbar-select compact"
+          className="toolbar-select"
           value={lightingMode}
           onChange={(event) => setLightingMode(event.currentTarget.value as LightingMode)}
           title="Lighting Mode"
@@ -206,50 +208,22 @@ export function Toolbar() {
           <option value="none">None</option>
         </select>
       </label>
-      <label className="toolbar-field">
-        <span>Env</span>
-        <select
-          className="toolbar-select compact"
-          value={environmentMode}
-          onChange={(event) => setEnvironmentMode(event.currentTarget.value as EnvironmentMode)}
-          title="Lighting Environment"
-          aria-label="Lighting Environment"
-        >
-          <option value="none">None</option>
-          <option value="studio">Studio</option>
-          <option value="day">Day</option>
-          <option value="sunset">Sunset</option>
-          <option value="night">Night</option>
-        </select>
-      </label>
-      <button
-        className={displayRecenter ? 'toolbar-icon-toggle active' : 'toolbar-icon-toggle'}
-        onClick={() => setDisplayRecenter(!displayRecenter)}
-        title="Display Recenter"
-        aria-label="Display Recenter"
-      >
-        <ToolbarIcon name="center" />
-      </button>
-      <button
-        className={autoOrbit ? 'toolbar-icon-toggle active' : 'toolbar-icon-toggle'}
-        onClick={() => setAutoOrbit(!autoOrbit)}
-        title="Auto Orbit"
-        aria-label="Auto Orbit"
-      >
-        <ToolbarIcon name="orbit" />
-      </button>
+      <EnvironmentPicker />
+      <div className="toolbar-spacer" />
+      <button className="toolbar-icon-toggle" disabled={!asset || loading} onClick={() => getActiveController()?.screenshot()} title="Screenshot" aria-label="Screenshot"><ToolbarIcon name="camera" /></button>
+      <button className="toolbar-button" disabled={!asset || loading} onClick={() => asset && downloadInspectionReport(asset)} title="Export Report"><ToolbarIcon name="download" /> <span className="toolbar-button-label">Report</span></button>
       <div className="toolbar-popover-host" ref={settingsRef}>
         <button
           className={settingsOpen || hasRenderStateOverride ? 'toolbar-icon-toggle active' : 'toolbar-icon-toggle'}
           onClick={() => setSettingsOpen((open) => !open)}
-          title="Render State Settings"
-          aria-label="Render State Settings"
+          title="Settings"
+          aria-label="Settings"
           aria-expanded={settingsOpen}
         >
           <ToolbarIcon name="settings" />
         </button>
         {settingsOpen && (
-          <div className="toolbar-popover" role="dialog" aria-label="Render State Settings">
+          <div className="toolbar-popover" role="dialog" aria-label="Settings">
             <div className="toolbar-popover-header">
               <strong>Settings</strong>
               <button className="toolbar-popover-close" onClick={() => setSettingsOpen(false)} title="Close" aria-label="Close">
@@ -316,9 +290,6 @@ export function Toolbar() {
           </div>
         )}
       </div>
-      <div className="toolbar-spacer" />
-      <button className="toolbar-button" disabled={!asset || loading} onClick={() => getActiveController()?.screenshot()}><ToolbarIcon name="camera" /> Screenshot</button>
-      <button className="toolbar-button" disabled={!asset || loading} onClick={() => asset && downloadInspectionReport(asset)}><ToolbarIcon name="download" /> Export Report</button>
     </div>
   );
 }
