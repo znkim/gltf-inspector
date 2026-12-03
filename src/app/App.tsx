@@ -47,7 +47,7 @@ export function App() {
         </Panel>
       </PanelGroup>
       <footer className="app-footer">
-        <span className="footer-oss">Open Source: Three.js, React, glTF-Validator, meshoptimizer, fflate, Pretendard</span>
+        <span className="footer-oss">Open Source: Three.js, React, glTF-Validator, meshoptimizer, fflate, Pretendard, JetBrains Mono</span>
         <span className="footer-meta">
           <span className="footer-product">glTF Inspector v{__APP_VERSION__}</span>
           <span className="footer-product">made by znkim</span>

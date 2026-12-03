@@ -82,6 +82,18 @@ export class ViewerController {
     this.rendererManager.setEnvironmentMode(mode);
   }
 
+  setEnvironmentExposure(exposure: number) {
+    this.rendererManager.setEnvironmentExposure(exposure);
+  }
+
+  setEnvironmentRotation(degrees: number) {
+    this.rendererManager.setEnvironmentRotation(degrees);
+  }
+
+  setBackgroundBlur(blur: number) {
+    this.rendererManager.setBackgroundBlur(blur);
+  }
+
   setDisplayTransform(recenter: boolean, upAxis: 'Y' | 'Z'): number[] {
     const displayRoot = this.rendererManager.displayRoot;
     displayRoot.position.set(0, 0, 0);

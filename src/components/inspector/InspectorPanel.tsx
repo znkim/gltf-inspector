@@ -50,7 +50,7 @@ export function InspectorPanel() {
           </label>
         </div>
           <div className="inspector-pane-body">
-          <div className="inspector-tabs vertical">
+          <div className="inspector-tabs" role="tablist">
             <TabButton active={topTab === 'asset'} onClick={() => setTopTab('asset')}>Asset</TabButton>
             <TabButton active={topTab === 'selection'} onClick={() => setTopTab('selection')}>Selection</TabButton>
             <TabButton active={topTab === 'animation'} onClick={() => setTopTab('animation')}>Animation</TabButton>
@@ -212,7 +212,7 @@ export function InspectorPanel() {
         <div className="inspector-pane resource-pane">
         <div className="panel-header">Resources</div>
         <div className="inspector-pane-body">
-          <div className="inspector-tabs vertical">
+          <div className="inspector-tabs" role="tablist">
             <TabButton active={resourceTab === 'materials'} onClick={() => setResourceTab('materials')}>Materials</TabButton>
             <TabButton active={resourceTab === 'textures'} onClick={() => setResourceTab('textures')}>Textures</TabButton>
             <TabButton active={resourceTab === 'uv-map'} onClick={() => setResourceTab('uv-map')}>UV Map</TabButton>
@@ -375,7 +375,7 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
 
 function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button className={`inspector-tab ${active ? 'active' : ''}`} onClick={onClick}>
+    <button role="tab" aria-selected={active} className={`inspector-tab ${active ? 'active' : ''}`} onClick={onClick}>
       {children}
     </button>
   );

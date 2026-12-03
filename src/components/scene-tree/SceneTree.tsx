@@ -107,9 +107,9 @@ export function SceneTree() {
         <span className="tree-kind">{tab === 'scene' ? `${rows.length}${rows.length >= MAX_ROWS ? '+' : ''}` : 'JSON'}</span>
       </div>
       <div className="inspector-pane-body">
-        <div className="inspector-tabs vertical">
-          <button className={`inspector-tab ${tab === 'scene' ? 'active' : ''}`} onClick={() => setTab('scene')}>Scene</button>
-          <button className={`inspector-tab ${tab === 'raw' ? 'active' : ''}`} onClick={() => setTab('raw')}>Raw JSON</button>
+        <div className="inspector-tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'scene'} className={`inspector-tab ${tab === 'scene' ? 'active' : ''}`} onClick={() => setTab('scene')}>Scene</button>
+          <button role="tab" aria-selected={tab === 'raw'} className={`inspector-tab ${tab === 'raw' ? 'active' : ''}`} onClick={() => setTab('raw')}>Raw JSON</button>
         </div>
         <div className="explorer-content">
       {tab === 'raw' && <RawJsonContent embedded />}

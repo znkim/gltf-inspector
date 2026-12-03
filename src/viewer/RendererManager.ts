@@ -6,6 +6,7 @@ import {
   DirectionalLight,
   HemisphereLight,
   LinearFilter,
+  MathUtils,
   Object3D,
   PMREMGenerator,
   Scene,
@@ -14,8 +15,11 @@ import {
   Vector3,
   WebGLRenderer
 } from 'three';
+import { EquirectangularReflectionMapping } from 'three';
 import type { Camera, Texture } from 'three';
-import type { EnvironmentMode, LightingMode } from '../types/gltf';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import type { EnvironmentMode, HdriEnvironmentMode, LightingMode } from '../types/gltf';
 
 export class RendererManager {
   readonly renderer: WebGLRenderer;
@@ -33,8 +37,9 @@ export class RendererManager {
   private backgroundColor = '#1e2125';
   private environmentMode: EnvironmentMode = 'none';
   private lightingMode: LightingMode = 'studio';
-  private backgroundTexture: CubeTexture | null = null;
+  private backgroundTexture: Texture | null = null;
   private environmentTexture: Texture | null = null;
+  private disposed = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -121,23 +126,46 @@ export class RendererManager {
     }
   }
 
+  setEnvironmentExposure(exposure: number) {
+    this.renderer.toneMappingExposure = exposure;
+  }
+
+  setEnvironmentRotation(degrees: number) {
+    const radians = MathUtils.degToRad(degrees);
+    this.scene.backgroundRotation.set(0, radians, 0);
+    this.scene.environmentRotation.set(0, radians, 0);
+  }
+
+  setBackgroundBlur(blur: number) {
+    this.scene.backgroundBlurriness = blur;
+  }
+
   setEnvironmentMode(mode: EnvironmentMode) {
     if (mode === this.environmentMode && mode !== 'none') {
       return;
     }
     this.environmentMode = mode;
-    this.backgroundTexture?.dispose();
-    this.environmentTexture?.dispose();
-    this.backgroundTexture = null;
-    this.environmentTexture = null;
-    this.scene.environment = null;
+    if (isHdriEnvironmentMode(mode)) {
+      // Keep the previous environment on screen until the HDR file has loaded.
+      this.loadHdriEnvironment(mode);
+      return;
+    }
+    this.clearEnvironment();
     if (mode === 'none') {
       this.scene.background = null;
       this.renderer.setClearColor(new Color(this.backgroundColor));
       return;
     }
+    if (mode === 'room') {
+      const room = new RoomEnvironment();
+      this.environmentTexture = this.pmremGenerator.fromScene(room, 0.04).texture;
+      room.dispose();
+      this.scene.background = this.environmentTexture;
+      this.scene.environment = this.environmentTexture;
+      return;
+    }
     this.backgroundTexture = createEnvironmentTexture(mode);
-    this.environmentTexture = this.pmremGenerator.fromCubemap(this.backgroundTexture).texture;
+    this.environmentTexture = this.pmremGenerator.fromCubemap(this.backgroundTexture as CubeTexture).texture;
     this.scene.background = this.backgroundTexture;
     this.scene.environment = this.environmentTexture;
   }
@@ -152,10 +180,42 @@ export class RendererManager {
   }
 
   dispose() {
+    this.disposed = true;
     this.backgroundTexture?.dispose();
     this.environmentTexture?.dispose();
     this.pmremGenerator.dispose();
     this.renderer.dispose();
+  }
+
+  private clearEnvironment() {
+    this.backgroundTexture?.dispose();
+    this.environmentTexture?.dispose();
+    this.backgroundTexture = null;
+    this.environmentTexture = null;
+    this.scene.environment = null;
+  }
+
+  private loadHdriEnvironment(mode: HdriEnvironmentMode) {
+    const url = `${import.meta.env.BASE_URL}hdri/${HDRI_ENVIRONMENT_FILES[mode]}`;
+    new RGBELoader().load(
+      url,
+      (texture) => {
+        if (this.disposed || this.environmentMode !== mode) {
+          texture.dispose();
+          return;
+        }
+        texture.mapping = EquirectangularReflectionMapping;
+        this.clearEnvironment();
+        this.backgroundTexture = texture;
+        this.environmentTexture = this.pmremGenerator.fromEquirectangular(texture).texture;
+        this.scene.background = this.backgroundTexture;
+        this.scene.environment = this.environmentTexture;
+      },
+      undefined,
+      (error) => {
+        console.error(`Failed to load environment map ${url}`, error);
+      }
+    );
   }
 
   private updateCameraLight(camera: Camera) {
@@ -170,7 +230,23 @@ export class RendererManager {
   }
 }
 
-function createEnvironmentTexture(mode: Exclude<EnvironmentMode, 'none'>): CubeTexture {
+type ProceduralEnvironmentMode = Exclude<EnvironmentMode, 'none' | 'room' | HdriEnvironmentMode>;
+
+// Poly Haven HDRIs (CC0), see public/hdri/NOTICE.md.
+const HDRI_ENVIRONMENT_FILES: Record<HdriEnvironmentMode, string> = {
+  'hdri-studio': 'studio_small_08_1k.hdr',
+  'hdri-interior': 'royal_esplanade_1k.hdr',
+  'hdri-city': 'potsdamer_platz_1k.hdr',
+  'hdri-sky': 'kloofendal_48d_partly_cloudy_puresky_1k.hdr',
+  'hdri-sunset': 'venice_sunset_1k.hdr',
+  'hdri-night': 'dikhololo_night_1k.hdr'
+};
+
+function isHdriEnvironmentMode(mode: EnvironmentMode): mode is HdriEnvironmentMode {
+  return mode in HDRI_ENVIRONMENT_FILES;
+}
+
+function createEnvironmentTexture(mode: ProceduralEnvironmentMode): CubeTexture {
   const palette = ENVIRONMENT_PALETTES[mode];
   const images = [
     createEnvironmentFace(palette, 'px'),
@@ -264,4 +340,4 @@ const ENVIRONMENT_PALETTES = {
     bottom: '#05070c',
     accent: '#b8d7ff'
   }
-} satisfies Record<Exclude<EnvironmentMode, 'none'>, EnvironmentPalette>;
+} satisfies Record<ProceduralEnvironmentMode, EnvironmentPalette>;

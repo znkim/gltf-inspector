@@ -4,6 +4,9 @@ import { worldAabb } from '../inspection/BoundingBoxInspector';
 
 export type ViewAxis = 'x' | 'y' | 'z' | '-x' | '-y' | '-z';
 
+// Small enough that sub-metre models (e.g. a 25 cm bottle) still fill the view.
+const MIN_FOCUS_RADIUS = 0.001;
+
 export class CameraController {
   readonly perspective = new PerspectiveCamera(50, 1, 0.01, 10000000);
   readonly orthographic = new OrthographicCamera(-1, 1, 1, -1, 0.01, 10000000);
@@ -57,7 +60,7 @@ export class CameraController {
     const size = new Vector3();
     box.getCenter(center);
     box.getSize(size);
-    const radius = Math.max(size.length() * 0.5, 1);
+    const radius = Math.max(size.length() * 0.5, MIN_FOCUS_RADIUS);
     this.focusRadius = radius;
     this.controls.target.copy(center);
     const direction = resetViewDirection
@@ -73,7 +76,7 @@ export class CameraController {
     this.active.position.copy(center).add(direction.multiplyScalar(fitDistance));
     this.updateClipPlanes();
     if (this.active instanceof OrthographicCamera) {
-      const fitHeight = Math.max(size.y, size.x / this.aspect, size.z / this.aspect, 1);
+      const fitHeight = Math.max(size.y, size.x / this.aspect, size.z / this.aspect, MIN_FOCUS_RADIUS);
       this.active.zoom = 2 / (fitHeight * 1.08);
     }
     this.active.updateProjectionMatrix();
@@ -116,7 +119,7 @@ export class CameraController {
   }
 
   private updateClipPlanes() {
-    const radius = Math.max(this.focusRadius, 1);
+    const radius = Math.max(this.focusRadius, MIN_FOCUS_RADIUS);
     const distance = Math.max(this.active.position.distanceTo(this.controls.target), radius);
     const near = Math.max(Math.min(radius / 1000, distance / 500), 0.001);
     const far = Math.max(distance + radius * 100, 25000);

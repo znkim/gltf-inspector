@@ -41,6 +41,7 @@ export function MaterialSection({ asset, search = '' }: { asset: LoadedAsset; se
                 <span className="mono">Material {index}</span>
                 <strong>{material.name ?? `Material ${index}`}</strong>
                 <span className="tree-kind">{textureSlots.length > 0 ? textureSlots.map((slot) => `${slot.label}: ${slot.index}`).join(', ') : 'No matched textures'}</span>
+                <MaterialChips material={material} />
               </div>
             </summary>
             <div className="resource-card-body">
@@ -56,6 +57,9 @@ export function MaterialSection({ asset, search = '' }: { asset: LoadedAsset; se
               <KeyValue label="normalScale" value={formatValue(objectValue(material.normalTexture)?.scale)} />
               <KeyValue label="occlusionStrength" value={formatValue(objectValue(material.occlusionTexture)?.strength)} />
               <KeyValue label="Extensions" value={Object.keys(objectValue(material.extensions) ?? {}).join(', ') || '-'} />
+              {collectMaterialExtensionValues(material).map(({ label, value }) => (
+                <KeyValue key={label} label={label} value={value} />
+              ))}
             </div>
           </details>
         );
@@ -340,6 +344,75 @@ function collectNamedTextureSlots(value: GltfJsonValue | undefined, prefix: stri
     }
     collectNamedTextureSlots(child, prefix ? `${prefix}.${key}` : key, slots);
   }
+}
+
+/** Flattens material extension properties (e.g. transmission.transmissionFactor) into key/value rows. */
+/** Compact summary of what kind of surface a material is, readable while its card is collapsed. */
+function MaterialChips({ material }: { material: GltfJsonValue | undefined }) {
+  const chips = collectMaterialChips(material);
+  if (chips.length === 0) {
+    return null;
+  }
+  return (
+    <span className="material-chips">
+      {chips.map((chip) => (
+        <span key={chip} className="material-chip">{chip}</span>
+      ))}
+    </span>
+  );
+}
+
+function collectMaterialChips(material: GltfJsonValue | undefined): string[] {
+  const materialObject = objectValue(material);
+  const pbr = objectValue(materialObject?.pbrMetallicRoughness);
+  const extensions = objectValue(materialObject?.extensions) ?? {};
+  const extension = (name: string) => objectValue(extensions[`KHR_materials_${name}`]);
+  const chips: string[] = [];
+  const transmission = extension('transmission');
+  if (transmission) {
+    chips.push(`transmission ${formatChipNumber(numberValue(transmission.transmissionFactor) ?? 0)}`);
+  }
+  const ior = extension('ior');
+  if (ior) {
+    chips.push(`ior ${formatChipNumber(numberValue(ior.ior) ?? 1.5)}`);
+  }
+  for (const name of ['volume', 'clearcoat', 'sheen', 'specular', 'iridescence', 'anisotropy', 'dispersion', 'unlit']) {
+    if (extension(name)) {
+      chips.push(name);
+    }
+  }
+  if (!extension('unlit')) {
+    chips.push(`metallic ${formatChipNumber(numberValue(pbr?.metallicFactor) ?? 1)}`);
+    chips.push(`roughness ${formatChipNumber(numberValue(pbr?.roughnessFactor) ?? 1)}`);
+  }
+  const alphaMode = stringValue(materialObject?.alphaMode);
+  if (alphaMode && alphaMode !== 'OPAQUE') {
+    chips.push(alphaMode.toLowerCase());
+  }
+  if (materialObject?.doubleSided === true) {
+    chips.push('double sided');
+  }
+  return chips;
+}
+
+function formatChipNumber(value: number): string {
+  return String(Number(value.toFixed(3)));
+}
+
+function collectMaterialExtensionValues(material: GltfJsonValue | undefined): Array<{ label: string; value: string }> {
+  const rows: Array<{ label: string; value: string }> = [];
+  for (const [extensionName, extension] of Object.entries(objectValue(objectValue(material)?.extensions) ?? {})) {
+    const prefix = extensionName.replace(/^[A-Z]+_materials_/, '');
+    for (const [key, value] of Object.entries(objectValue(extension) ?? {})) {
+      const textureInfo = objectValue(value);
+      const textureIndex = numberValue(textureInfo?.index);
+      rows.push({
+        label: `${prefix}.${key}`,
+        value: textureIndex !== null ? `Texture ${textureIndex}` : textureInfo ? JSON.stringify(textureInfo) : formatValue(value)
+      });
+    }
+  }
+  return rows;
 }
 
 function formatTextureSlotLabel(path: string): string {
